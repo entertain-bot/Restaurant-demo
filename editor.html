@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Website editor</title>
+  <style>
+    :root { --bg:#F6F3EE; --card:#fff; --text:#1F1A16; --muted:#6F655B; --line:#E2D9CB; --accent:#B4492D; --r:8px; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font: 400 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; padding-bottom: 96px; }
+    .w { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+    .top { background: var(--card); border-bottom: 1px solid var(--line); padding: 14px 0; position: sticky; top: 0; z-index: 10; }
+    .top .w { display: flex; flex-direction: column; }
+    .top span { color: var(--muted); font-size: .85rem; }
+    h2 { font-size: 1.1rem; margin-bottom: 4px; }
+    .sub { color: var(--muted); font-size: .88rem; margin-bottom: 14px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 18px; margin-top: 16px; }
+    .steps { background: #FFF6E5; border-color: #F0D9A8; }
+    .steps ol { padding-left: 20px; margin-top: 8px; }
+    .steps li { margin: 4px 0; }
+    .f { display: block; margin-bottom: 14px; }
+    .f > span { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 5px; }
+    .f small { display: block; color: var(--muted); font-size: .78rem; margin-top: 4px; }
+    input[type=text], textarea, select {
+      width: 100%; padding: 11px 12px; border: 1px solid var(--line); border-radius: 6px;
+      font: inherit; background: #fff; color: var(--text);
+    }
+    textarea { resize: vertical; }
+    input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      min-height: 44px; padding: 0 16px; border-radius: 6px; font: inherit; font-weight: 600; font-size: .92rem;
+      border: 1px solid var(--text); background: #fff; color: var(--text); cursor: pointer;
+    }
+    .btn.solid { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.small { min-height: 36px; padding: 0 12px; font-size: .82rem; }
+    .btn.ghost { border-color: var(--line); color: var(--muted); }
+    .btn.danger { border-color: #d9b0a6; color: #a3341f; }
+    .btn:disabled { opacity: .35; cursor: default; }
+    .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    .pic { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+    .pic img, .ph { width: 96px; height: 96px; object-fit: cover; border-radius: 6px; flex: 0 0 auto; background: #EFE9DF; }
+    .ph { display: grid; place-items: center; color: var(--muted); font-size: .78rem; text-align: center; padding: 6px; }
+    .pic-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pic-note { font-size: .75rem; color: var(--muted); width: 100%; }
+    .gal { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+    .gal div { position: relative; }
+    .gal img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; }
+    .gal button { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(0,0,0,.7); color: #fff; font-size: 1rem; cursor: pointer; }
+    .row { display: grid; grid-template-columns: 1fr 1fr auto; gap: 10px; align-items: end; margin-bottom: 10px; }
+    .row.q { grid-template-columns: 1fr; border-bottom: 1px dashed var(--line); padding-bottom: 12px; }
+    .row .f { margin: 0; }
+    .item { border: 1px solid var(--line); border-radius: var(--r); padding: 14px; margin-bottom: 12px; background: #FDFBF8; }
+    .item-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .item-top b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mv { display: flex; gap: 6px; flex: 0 0 auto; }
+    .item-body .pic { align-items: flex-start; }
+    .chk { display: flex; align-items: center; gap: 8px; font-size: .9rem; }
+    .chk input { width: 20px; height: 20px; }
+    .swatches { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+    .sw { width: 32px; height: 32px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--line); cursor: pointer; padding: 0; }
+    input[type=color] { width: 44px; height: 36px; border: 1px solid var(--line); border-radius: 6px; padding: 2px; background: #fff; }
+    .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--card); border-top: 1px solid var(--line); padding: 12px 0; z-index: 20; }
+    .bar-in { display: flex; gap: 10px; }
+    .bar-in .btn { flex: 1; }
+    .bar-in .btn.solid { flex: 1.4; }
+    .toast { position: fixed; left: 50%; bottom: 90px; transform: translateX(-50%); background: #1F1A16; color: #fff; padding: 12px 18px; border-radius: 6px; z-index: 30; max-width: 92vw; font-size: .9rem; }
+    @media (max-width: 520px) { .row { grid-template-columns: 1fr auto; } .row .f:nth-child(2) { grid-column: 1 / 2; } .two { grid-template-columns: 1fr; } .bar-in .btn:first-child { font-size: .78rem; } }
+  </style>
+  <script src="config.js"></script>
+</head>
+<body>
+  <header class="top"><div class="w"><strong>Website editor</strong><span>Change your website without touching any code</span></div></header>
+
+  <main class="w" id="app"></main>
+
+  <div class="bar"><div class="w bar-in">
+    <button class="btn" data-act="dlcfg">Text only (config.js)</button>
+    <button class="btn solid" data-act="dlzip">Download my update</button>
+  </div></div>
+
+<script>
+(function () {
+  "use strict";
+  var C = (typeof CONFIG !== "undefined") ? CONFIG : {};
+  var mk = function (n) { return n ? { name: n } : null; };
+  var dirty = false;
+
+  var S = {
+    name: C.name || "", eyebrow: C.eyebrow || "", tagline: C.tagline || "",
+    whatsapp: C.whatsapp || "", phone: C.phone || "", address: C.address || "",
+    deliveryNote: C.deliveryNote || "", mapLink: C.mapLink || "", instagram: C.instagram || "", mapEmbed: C.mapEmbed || "",
+    currency: C.currency || "GH₵", defaultTheme: C.defaultTheme || "light",
+    accent: /^#[0-9a-f]{6}$/i.test(C.accent || "") ? C.accent : "#B4492D", fontStyle: C.fontStyle || "classic",
+    hero: mk(C.heroImage), aboutImg: mk(C.aboutImage), gallery: (C.gallery || []).map(mk),
+    aboutTitle: C.aboutTitle || "", aboutText: C.about || "",
+    stats: (C.stats || []).map(function (x) { return { value: x.value || "", label: x.label || "" }; }),
+    hours: (C.hours || []).map(function (x) { return { day: x.day || "", time: x.time || "" }; }),
+    testimonials: (C.testimonials || []).map(function (x) { return { quote: x.quote || "", name: x.name || "" }; }),
+    items: (C.items || []).map(function (i) {
+      return { name: i.name || "", desc: i.desc || "", price: (i.price == null ? "" : String(i.price)),
+               category: i.category || "", popular: !!i.popular, image: mk(i.image) };
+    })
+  };
+
+  /* ---------- helpers ---------- */
+  var esc = function (s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); };
+  var get = function (p) { return p.split(".").reduce(function (o, k) { return o == null ? o : o[k]; }, S); };
+  var set = function (p, v) { var ks = p.split("."), last = ks.pop(); ks.reduce(function (o, k) { return o[k]; }, S)[last] = v; };
+  var normWa = function (v) { var d = String(v).replace(/\D/g, ""); if (d.charAt(0) === "0") d = "233" + d.slice(1); return d; };
+  var slug = function (s) { return String(s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 24) || "photo"; };
+  var counter = 0;
+
+  function F(label, p, o) {
+    o = o || {};
+    var a = 'data-p="' + p + '"' + (o.ph ? ' placeholder="' + esc(o.ph) + '"' : "") + (o.mode ? ' inputmode="' + o.mode + '"' : "") + (o.list ? ' list="' + o.list + '"' : "");
+    var el = o.area ? '<textarea ' + a + ' rows="' + (o.rows || 4) + '">' + esc(get(p)) + "</textarea>"
+                    : '<input type="text" ' + a + ' value="' + esc(get(p)) + '">';
+    return '<label class="f"><span>' + label + "</span>" + el + (o.hint ? "<small" + (o.hid ? ' id="' + o.hid + '"' : "") + ">" + o.hint + "</small>" : "") + "</label>";
+  }
+  function sel(label, p, opts) {
+    return '<label class="f"><span>' + label + '</span><select data-p="' + p + '">' + opts.map(function (o) {
+      return '<option value="' + o[0] + '"' + (get(p) === o[0] ? " selected" : "") + ">" + o[1] + "</option>";
+    }).join("") + "</select></label>";
+  }
+  function pic(ref, target, note) {
+    var src = ref ? (ref.url || ref.name) : "";
+    var size = ref && ref.blob ? '<span class="pic-note">New photo, ' + Math.round(ref.blob.size / 1024) + " KB (already shrunk)</span>" : "";
+    return '<div class="pic">' + (src ? '<img src="' + esc(src) + '" alt="">' : '<div class="ph">No photo</div>') +
+      '<div class="pic-btns"><label class="btn small">' + (ref ? "Change photo" : "Add photo") +
+      '<input class="vh" type="file" accept="image/*" data-t="' + target + '"></label>' +
+      (ref ? '<button class="btn small ghost" data-act="rmpic" data-t="' + target + '">Remove</button>' : "") + size + "</div></div>" +
+      (note ? '<small style="display:block;color:var(--muted);margin:-6px 0 14px">' + note + "</small>" : "");
+  }
+
+  /* ---------- render ---------- */
+  function render() {
+    var y = window.scrollY;
+    var cats = []; S.items.forEach(function (i) { if (i.category && cats.indexOf(i.category) < 0) cats.push(i.category); });
+    var h = "";
+
+    h += '<section class="card steps"><h2>How this works</h2><ol>' +
+      "<li>Change anything below and add your photos.</li>" +
+      "<li>Tap <b>Download my update</b> at the bottom.</li>" +
+      "<li>Unzip the file and upload everything inside to your GitHub folder (it replaces the old files). Your site updates in about a minute.</li></ol></section>";
+
+    h += '<section class="card"><h2>Restaurant</h2><p class="sub">Name and the first line visitors read.</p>' +
+      F("Restaurant name", "name") + F("Small line above the name", "eyebrow", { ph: "Ghanaian kitchen, Osu, Accra" }) +
+      F("Short description", "tagline", { area: 1, rows: 2 }) + "</section>";
+
+    h += '<section class="card"><h2>Contact</h2><p class="sub">Customers send their orders to your WhatsApp.</p>' +
+      F("WhatsApp number", "whatsapp", { mode: "tel", ph: "024 412 3456", hint: "Type it normally. It will be saved as: <b>" + esc(normWa(S.whatsapp)) + "</b>", hid: "waHint" }) +
+      F("Phone number shown on the site", "phone", { ph: "+233 24 412 3456" }) +
+      F("Address", "address") + F("Delivery note", "deliveryNote", { ph: "Delivery across Accra. Pickup available." }) +
+      F("Google Maps link (for directions)", "mapLink", { hint: "Open your place in Google Maps, tap Share, copy the link and paste it here." }) +
+      F("Instagram link (optional)", "instagram") +
+      F("Map to show on the page (optional)", "mapEmbed", { hint: "Google Maps, Share, Embed a map. Paste only the link inside src=&quot;...&quot;" }) + "</section>";
+
+    h += '<section class="card"><h2>Look</h2><p class="sub">Colors and style.</p><div class="two">' +
+      F("Currency sign", "currency") +
+      sel("Opens in", "defaultTheme", [["light", "Light mode"], ["dark", "Dark mode"]]) + "</div>" +
+      sel("Heading style", "fontStyle", [["classic", "Classic (serif)"], ["modern", "Modern (clean sans-serif)"]]) +
+      '<div class="f"><span>Brand color</span><div class="swatches"><input type="color" data-p="accent" id="clr" value="' + esc(S.accent) + '">' +
+      ["#B4492D", "#1F7A4D", "#B07400", "#2B5EA7", "#7A2E6E", "#1F1A16"].map(function (c) { return '<button class="sw" data-act="sw" data-c="' + c + '" style="background:' + c + '" aria-label="Use ' + c + '"></button>'; }).join("") + "</div></div></section>";
+
+    h += '<section class="card"><h2>Photos</h2><p class="sub">All optional. Photos are shrunk automatically so your site stays fast.</p>' +
+      '<div class="f"><span>Top banner photo</span></div>' + pic(S.hero, "hero", "Best: a wide photo of your food or restaurant.") +
+      '<div class="f"><span>Photo next to your story</span></div>' + pic(S.aboutImg, "about") +
+      '<div class="f"><span>Gallery photos</span></div>' +
+      (S.gallery.length ? '<div class="gal">' + S.gallery.map(function (g, i) { return '<div><img src="' + esc(g.url || g.name) + '" alt=""><button data-act="rmgal" data-i="' + i + '" aria-label="Remove photo">×</button></div>'; }).join("") + "</div>" : "") +
+      '<label class="btn small">Add gallery photos<input class="vh" type="file" accept="image/*" multiple data-t="gallery.add"></label></section>';
+
+    h += '<section class="card"><h2>Your story</h2>' + F("Heading", "aboutTitle") + F("Story", "aboutText", { area: 1, rows: 5 }) +
+      '<div class="f"><span>Quick facts (up to 3)</span></div>' +
+      S.stats.map(function (s, i) { return '<div class="row">' + F("Number", "stats." + i + ".value", { ph: "10 yrs" }) + F("Label", "stats." + i + ".label", { ph: "In Osu" }) + '<button class="btn small danger" data-act="delstat" data-i="' + i + '">Delete</button></div>'; }).join("") +
+      (S.stats.length < 3 ? '<button class="btn small" data-act="addstat">Add a fact</button>' : "") + "</section>";
+
+    h += '<section class="card"><h2>Opening hours</h2>' +
+      S.hours.map(function (s, i) { return '<div class="row">' + F("Days", "hours." + i + ".day", { ph: "Monday to Friday" }) + F("Time", "hours." + i + ".time", { ph: "8:00 am to 9:00 pm" }) + '<button class="btn small danger" data-act="delhour" data-i="' + i + '">Delete</button></div>'; }).join("") +
+      '<button class="btn small" data-act="addhour">Add a row</button></section>';
+
+    h += '<section class="card"><h2>Customer reviews</h2><p class="sub">Use real comments from real customers. Delete all to hide this section.</p>' +
+      S.testimonials.map(function (s, i) { return '<div class="row q">' + F("What they said", "testimonials." + i + ".quote", { area: 1, rows: 2 }) + F("Their name", "testimonials." + i + ".name", { ph: "Efua A." }) + '<div><button class="btn small danger" data-act="delquote" data-i="' + i + '">Delete this review</button></div></div>'; }).join("") +
+      '<button class="btn small" data-act="addquote">Add a review</button></section>';
+
+    h += '<section class="card"><h2>Menu</h2><p class="sub">Add a photo to a dish and it appears on your menu. Dishes without a photo show as plain text.</p><datalist id="cats">' + cats.map(function (c) { return '<option value="' + esc(c) + '">'; }).join("") + "</datalist>" +
+      S.items.map(function (it, i) {
+        return '<div class="item"><div class="item-top"><b>' + esc(it.name || "New dish") + '</b><div class="mv">' +
+          '<button class="btn small ghost" data-act="up" data-i="' + i + '"' + (i ? "" : " disabled") + ' aria-label="Move up">↑</button>' +
+          '<button class="btn small ghost" data-act="down" data-i="' + i + '"' + (i < S.items.length - 1 ? "" : " disabled") + ' aria-label="Move down">↓</button>' +
+          '<button class="btn small danger" data-act="delitem" data-i="' + i + '">Delete</button></div></div>' +
+          '<div class="item-body">' + pic(it.image, "item." + i) + F("Dish name", "items." + i + ".name") + F("Short description", "items." + i + ".desc") +
+          '<div class="two">' + F("Price (number only)", "items." + i + ".price", { mode: "decimal", ph: "60" }) + F("Category", "items." + i + ".category", { list: "cats", ph: "Rice" }) + "</div>" +
+          '<label class="chk"><input type="checkbox" data-p="items.' + i + '.popular"' + (it.popular ? " checked" : "") + '> Show a "Popular" label</label></div></div>';
+      }).join("") + '<button class="btn" data-act="additem">Add a dish</button></section>';
+
+    document.getElementById("app").innerHTML = h;
+    window.scrollTo(0, y);
+  }
+
+  /* ---------- images ---------- */
+  function loadImg(file) {
+    return new Promise(function (res, rej) {
+      var u = URL.createObjectURL(file), im = new Image();
+      im.onload = function () { URL.revokeObjectURL(u); res(im); };
+      im.onerror = function () { URL.revokeObjectURL(u); rej(new Error("bad image")); };
+      im.src = u;
+    });
+  }
+  function shrink(file, max) {
+    return loadImg(file).then(function (im) {
+      var w = im.naturalWidth, h = im.naturalHeight, s = Math.min(1, max / Math.max(w, h));
+      w = Math.round(w * s); h = Math.round(h * s);
+      var c = document.createElement("canvas"); c.width = w; c.height = h;
+      var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(im, 0, 0, w, h);
+      return new Promise(function (r) { c.toBlob(r, "image/jpeg", 0.82); });
+    });
+  }
+  function toRef(file, target) {
+    var max = target === "hero" ? 1600 : 1000;
+    var label = target === "hero" ? "hero" : target === "about" ? "about" : target.indexOf("item.") === 0 ? "dish-" + slug(S.items[+target.split(".")[1]].name) : "gallery";
+    return shrink(file, max).then(function (blob) {
+      var name = label + "-" + Date.now().toString(36) + (counter++) + ".jpg";
+      return { name: name, blob: blob, url: URL.createObjectURL(blob) };
+    });
+  }
+
+  document.addEventListener("change", function (e) {
+    var el = e.target;
+    if (el.type !== "file") return;
+    var t = el.getAttribute("data-t"), files = Array.prototype.slice.call(el.files); el.value = "";
+    if (!files.length) return;
+    toast("Preparing photo...");
+    files.reduce(function (p, f) {
+      return p.then(function () {
+        return toRef(f, t).then(function (ref) {
+          if (t === "hero") S.hero = ref;
+          else if (t === "about") S.aboutImg = ref;
+          else if (t === "gallery.add") S.gallery.push(ref);
+          else if (t.indexOf("item.") === 0) S.items[+t.split(".")[1]].image = ref;
+        }, function () { alert("That file could not be read as a photo. Please choose a JPG or PNG."); });
+      });
+    }, Promise.resolve()).then(function () { dirty = true; render(); toast("Photo added"); });
+  });
+
+  /* ---------- typing ---------- */
+  document.addEventListener("input", function (e) {
+    var p = e.target.getAttribute && e.target.getAttribute("data-p");
+    if (!p) return;
+    set(p, e.target.type === "checkbox" ? e.target.checked : e.target.value);
+    dirty = true;
+    if (p === "whatsapp") { var h = document.getElementById("waHint"); if (h) h.innerHTML = "Type it normally. It will be saved as: <b>" + esc(normWa(S.whatsapp)) + "</b>"; }
+  });
+
+  /* ---------- buttons ---------- */
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("[data-act]"); if (!b) return;
+    var a = b.getAttribute("data-act"), i = +b.getAttribute("data-i"), t = b.getAttribute("data-t");
+    dirty = true;
+    if (a === "dlzip") return download(true);
+    if (a === "dlcfg") return download(false);
+    if (a === "sw") S.accent = b.getAttribute("data-c");
+    else if (a === "rmpic") { if (t === "hero") S.hero = null; else if (t === "about") S.aboutImg = null; else S.items[+t.split(".")[1]].image = null; }
+    else if (a === "rmgal") S.gallery.splice(i, 1);
+    else if (a === "addstat") S.stats.push({ value: "", label: "" });
+    else if (a === "delstat") S.stats.splice(i, 1);
+    else if (a === "addhour") S.hours.push({ day: "", time: "" });
+    else if (a === "delhour") S.hours.splice(i, 1);
+    else if (a === "addquote") S.testimonials.push({ quote: "", name: "" });
+    else if (a === "delquote") S.testimonials.splice(i, 1);
+    else if (a === "additem") S.items.push({ name: "", desc: "", price: "", category: S.items.length ? S.items[S.items.length - 1].category : "", popular: false, image: null });
+    else if (a === "delitem") { if (!confirm("Delete this dish?")) return; S.items.splice(i, 1); }
+    else if (a === "up" && i > 0) S.items.splice(i - 1, 0, S.items.splice(i, 1)[0]);
+    else if (a === "down" && i < S.items.length - 1) S.items.splice(i + 1, 0, S.items.splice(i, 1)[0]);
+    render();
+  });
+
+  /* ---------- export ---------- */
+  function buildConfig() {
+    var items = S.items.filter(function (i) { return i.name.trim(); }).map(function (i) {
+      var o = { name: i.name.trim(), desc: i.desc.trim(), price: parseFloat(String(i.price).replace(",", ".")) || 0,
+                category: i.category.trim() || "Menu", image: i.image ? i.image.name : "" };
+      if (i.popular) o.popular = true;
+      return o;
+    });
+    var out = {
+      name: S.name.trim(), eyebrow: S.eyebrow.trim(), tagline: S.tagline.trim(),
+      whatsapp: normWa(S.whatsapp), phone: S.phone.trim(), address: S.address.trim(), deliveryNote: S.deliveryNote.trim(),
+      mapLink: S.mapLink.trim(), instagram: S.instagram.trim(), mapEmbed: S.mapEmbed.trim(),
+      currency: S.currency.trim() || "GH₵", defaultTheme: S.defaultTheme, accent: S.accent, fontStyle: S.fontStyle,
+      heroImage: S.hero ? S.hero.name : "", aboutImage: S.aboutImg ? S.aboutImg.name : "",
+      gallery: S.gallery.map(function (g) { return g.name; }),
+      aboutTitle: S.aboutTitle.trim(), about: S.aboutText.trim(),
+      stats: S.stats.filter(function (s) { return s.value.trim() || s.label.trim(); }),
+      hours: S.hours.filter(function (s) { return s.day.trim() || s.time.trim(); }),
+      testimonials: S.testimonials.filter(function (s) { return s.quote.trim(); }),
+      items: items
+    };
+    return "/* Made with editor.html. Open editor.html again any time to change things.\n   (You can also edit this file by hand.) */\nconst CONFIG = " + JSON.stringify(out, null, 2) + ";\n";
+  }
+
+  var crcT = (function () { var t = [], c, n, k; for (n = 0; n < 256; n++) { c = n; for (k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+  function crc32(u8) { var c = 0xFFFFFFFF; for (var i = 0; i < u8.length; i++) c = crcT[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+  function makeZip(files) {
+    var enc = new TextEncoder(), d = new Date();
+    var time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    var date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    var parts = [], central = [], offset = 0;
+    files.forEach(function (f) {
+      var nb = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+      var lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, 0, true);
+      lh.setUint16(10, time, true); lh.setUint16(12, date, true); lh.setUint32(14, crc, true); lh.setUint32(18, sz, true); lh.setUint32(22, sz, true);
+      lh.setUint16(26, nb.length, true); lh.setUint16(28, 0, true);
+      parts.push(new Uint8Array(lh.buffer), nb, f.data);
+      var ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, 0, true);
+      ch.setUint16(12, time, true); ch.setUint16(14, date, true); ch.setUint32(16, crc, true); ch.setUint32(20, sz, true); ch.setUint32(24, sz, true);
+      ch.setUint16(28, nb.length, true); ch.setUint32(42, offset, true);
+      central.push(new Uint8Array(ch.buffer), nb);
+      offset += 30 + nb.length + sz;
+    });
+    var csize = 0; central.forEach(function (c) { csize += c.length; });
+    var end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+    end.setUint32(12, csize, true); end.setUint32(16, offset, true);
+    return new Blob(parts.concat(central, [new Uint8Array(end.buffer)]), { type: "application/zip" });
+  }
+
+  function save(blob, name) {
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+
+  function download(asZip) {
+    if (!S.name.trim()) { alert("Please type your restaurant name first."); return; }
+    if (!normWa(S.whatsapp)) { alert("Please add your WhatsApp number so customers can send you orders."); return; }
+    var cfg = buildConfig();
+    if (!asZip) { save(new Blob([cfg], { type: "text/javascript" }), "config.js"); dirty = false; toast("config.js downloaded. Upload it to GitHub."); return; }
+    var imgs = {}; var add = function (r) { if (r && r.blob) imgs[r.name] = r.blob; };
+    add(S.hero); add(S.aboutImg); S.gallery.forEach(add); S.items.forEach(function (i) { add(i.image); });
+    var files = [{ name: "config.js", data: new TextEncoder().encode(cfg) }];
+    Promise.all(Object.keys(imgs).map(function (n) {
+      return imgs[n].arrayBuffer().then(function (buf) { files.push({ name: n, data: new Uint8Array(buf) }); });
+    })).then(function () {
+      save(makeZip(files), "website-update.zip"); dirty = false;
+      toast("Downloaded. Unzip it and upload everything inside to GitHub.");
+    });
+  }
+
+  function toast(m) {
+    var o = document.querySelector(".toast"); if (o) o.remove();
+    var t = document.createElement("div"); t.className = "toast"; t.textContent = m; document.body.appendChild(t);
+    setTimeout(function () { t.remove(); }, 3500);
+  }
+  window.addEventListener("beforeunload", function (e) { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+  render();
+})();
+</script>
+</body>
+</html>
